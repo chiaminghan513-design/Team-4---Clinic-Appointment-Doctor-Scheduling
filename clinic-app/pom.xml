@@ -23,4 +23,18 @@
             <version>9.1.0</version>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Lets the app run with one command:  mvn compile exec:java -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>com.clinic.Main</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
