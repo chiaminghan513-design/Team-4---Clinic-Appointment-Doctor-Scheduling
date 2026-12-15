@@ -99,16 +99,17 @@ public class AdminMenu {
         DayOfWeek day = readDay();
         LocalTime start = InputHelper.readTime("Start time");
         LocalTime end = InputHelper.readTime("End time");
-        scheduleService.setWorkingHours(id, day, start, end);
+        int affected = scheduleService.setWorkingHours(id, day, start, end);
         System.out.println("Saved: " + day + " " + start + " - " + end + " ("
-                + scheduleService.splitIntoSlots(start, end).size() + " slots of 20 minutes)");
+                + scheduleService.splitIntoSlots(start, end).size() + " slots of 20 minutes). "
+                + affected + " appointment(s) changed to NEEDS_RESCHEDULING.");
     }
 
     private void removeDay() throws SQLException {
         int id = chooseDoctor();
         DayOfWeek day = readDay();
-        scheduleService.removeWorkingDay(id, day);
-        System.out.println(day + " removed.");
+        int affected = scheduleService.removeWorkingDay(id, day);
+        System.out.println(day + " removed. " + affected + " appointment(s) changed to NEEDS_RESCHEDULING.");
     }
 
     private void addLeave() throws SQLException {

@@ -4,6 +4,7 @@ import com.clinic.dao.AppointmentDao;
 import com.clinic.dao.DoctorLeaveDao;
 import com.clinic.dao.DoctorScheduleDao;
 import com.clinic.model.Appointment;
+import com.clinic.model.AppointmentStatus;
 import com.clinic.model.DoctorLeave;
 import com.clinic.model.DoctorSchedule;
 import com.clinic.util.DbConnection;
@@ -31,25 +32,68 @@ public class ScheduleService {
     // ---------- Weekly working hours (admin) ----------
 
     // Sets (or changes) a doctor's hours for one day of the week.
-    // Note: changing hours does not touch appointments already booked.
-    public void setWorkingHours(int doctorId, DayOfWeek day, LocalTime start, LocalTime end) throws SQLException {
+    // Future BOOKED appointments on that day that no longer fit the new slots become
+    // NEEDS_RESCHEDULING, in the SAME transaction as the change.
+    // Returns how many appointments were affected.
+    public int setWorkingHours(int doctorId, DayOfWeek day, LocalTime start, LocalTime end) throws SQLException {
         if (!start.isBefore(end)) {
             throw new IllegalArgumentException("Start time must be before end time.");
         }
         if (start.plusMinutes(SLOT_MINUTES).isAfter(end)) {
             throw new IllegalArgumentException("Working hours must be at least " + SLOT_MINUTES + " minutes.");
         }
+        List<LocalTime> newSlots = splitIntoSlots(start, end);
+
         try (Connection conn = DbConnection.getConnection()) {
-            scheduleDao.save(conn, new DoctorSchedule(0, doctorId, day, start, end));
+            conn.setAutoCommit(false);
+            try {
+                scheduleDao.save(conn, new DoctorSchedule(0, doctorId, day, start, end));
+                int affected = markBookingsOutsideSlots(conn, doctorId, day, newSlots);
+                conn.commit();
+                return affected;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         }
     }
 
-    public void removeWorkingDay(int doctorId, DayOfWeek day) throws SQLException {
+    // Removes a working day. Every future BOOKED appointment on that day becomes
+    // NEEDS_RESCHEDULING, in the same transaction. Returns how many were affected.
+    public int removeWorkingDay(int doctorId, DayOfWeek day) throws SQLException {
         try (Connection conn = DbConnection.getConnection()) {
-            if (!scheduleDao.delete(conn, doctorId, day)) {
-                throw new IllegalArgumentException("The doctor does not work on " + day + ".");
+            conn.setAutoCommit(false);
+            try {
+                if (!scheduleDao.delete(conn, doctorId, day)) {
+                    throw new IllegalArgumentException("The doctor does not work on " + day + ".");
+                }
+                // No slots any more on this day, so every booking on it is affected
+                int affected = markBookingsOutsideSlots(conn, doctorId, day, new ArrayList<>());
+                conn.commit();
+                return affected;
+            } catch (SQLException | IllegalArgumentException e) {
+                conn.rollback();
+                throw e;
             }
         }
+    }
+
+    // Finds the doctor's BOOKED appointments from today on, on this day of the week,
+    // whose slot is not in the new list of slots, and marks them NEEDS_RESCHEDULING.
+    // Uses the caller's connection so it is part of the caller's transaction.
+    private int markBookingsOutsideSlots(Connection conn, int doctorId, DayOfWeek day, List<LocalTime> slots)
+            throws SQLException {
+        int count = 0;
+        for (Appointment a : appointmentDao.findByDoctor(conn, doctorId)) {
+            boolean isBooked = a.getStatus() == AppointmentStatus.BOOKED;
+            boolean notPast = !a.getAppointmentDate().isBefore(LocalDate.now());
+            boolean sameDay = a.getAppointmentDate().getDayOfWeek() == day;
+            if (isBooked && notPast && sameDay && !slots.contains(a.getSlotTime())) {
+                appointmentDao.updateStatus(conn, a.getAppointmentId(), AppointmentStatus.NEEDS_RESCHEDULING);
+                count++;
+            }
+        }
+        return count;
     }
 
     public List<DoctorSchedule> getWeeklySchedule(int doctorId) throws SQLException {

@@ -62,11 +62,13 @@ public class AppointmentDao {
         }
     }
 
-    // A doctor's BOOKED appointments on one date, by slot time (used to work out free slots).
+    // A doctor's taken slots on one date, by slot time (used to work out free slots).
+    // A COMPLETED appointment also keeps its slot taken: the patient was already seen in it.
     public List<Appointment> findBookedByDoctorAndDate(Connection conn, int doctorId, LocalDate date)
             throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM Appointment "
-                + "WHERE doctor_id = ? AND appointment_date = ? AND status = 'BOOKED' ORDER BY slot_time";
+                + "WHERE doctor_id = ? AND appointment_date = ? AND status IN ('BOOKED', 'COMPLETED') "
+                + "ORDER BY slot_time";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, doctorId);
             ps.setDate(2, Date.valueOf(date));
