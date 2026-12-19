@@ -83,9 +83,9 @@ clinic-app/
 | Admin menu: doctors, weekly hours, leave | Ming Han |
 | Patient menu: free slots, book, my appointments, cancel, Needs Rescheduling notice, rebook | Ming Han |
 | Login (AuthService) and main menu routing by role | Ming Han |
-| Patient, QueueTicket, patient sign-up and profile | Hoi Yat |
-| Counter check-in and queue numbers (S2) | Hoi Yat |
-| Doctor menu | Hoi Yat |
+| Patient, QueueTicket, patient sign-up and profile | Ming Han |
+| Counter check-in and queue numbers (S2) | Ming Han |
+| Doctor menu | Ming Han |
 | Database schema and seed data, Maven setup, DbConnection, password hashing, README, testing | Shared |
 
 ## AI declaration (AI Level 2)
@@ -96,6 +96,6 @@ clinic-app/
 | Package A models and DAOs | Claude (Anthropic) | Write simple model and DAO classes for Doctor, DoctorSchedule, DoctorLeave and Appointment using PreparedStatement |
 | DoctorService, ScheduleService, AppointmentService | Claude (Anthropic) | Write the services for adding doctors, 20-minute slots, leave (rule S1), booking, cancelling and rebooking, using transactions |
 | Login, Admin menu, Patient menu | Claude (Anthropic) | Write the login, main menu and the Admin and Patient menus that call the services, with clear error messages |
-| _(Hoi Yat: add your rows)_ | | |
+| Package B: Patient, QueueTicket, QueueService (rule S2), Doctor menu, check-in, sign-up and profile | Claude (Anthropic) | Write patient sign-up and profile, counter check-in and daily queue numbers (rule S2) in one transaction, and the Doctor menu, keeping the code simple |
 
 All AI-generated code was reviewed, tested and is understood by the member who submitted it.
