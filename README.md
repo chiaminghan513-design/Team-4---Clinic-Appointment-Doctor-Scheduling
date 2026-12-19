@@ -64,7 +64,13 @@ clinic-app/
   no booking on a leave day, adding leave changes that day's appointments to
   NEEDS_RESCHEDULING in one transaction, and the patient sees a notice at login and can rebook
   (new booking + cancel old one in one transaction).
-- **S2 Queue numbers**: _(Hoi Yat to describe)_
+- **S2 Queue numbers** (`QueueService`): the admin checks patients in at the counter. Each doctor
+  has a separate queue per day, starting from 1 (next number = highest number today + 1, so a number
+  is never given twice; also enforced by a UNIQUE key on doctor + date + number). A booked patient who
+  checks in no later than 10 minutes after their slot time is marked priority and called before any
+  walk-in; a later booked patient joins as a walk-in. Checking in a booked patient updates the
+  appointment to COMPLETED and adds the queue ticket in one transaction. The doctor calls the next
+  patient from their own queue (the current patient becomes DONE and the next one CALLED, in one transaction).
 
 ## Who built what
 

@@ -1,7 +1,11 @@
 package com.clinic.menu;
 
 import com.clinic.model.AppUser;
+import com.clinic.model.Doctor;
+import com.clinic.model.Patient;
 import com.clinic.service.AuthService;
+import com.clinic.service.DoctorService;
+import com.clinic.service.PatientService;
 import com.clinic.util.InputHelper;
 
 import java.sql.SQLException;
@@ -10,18 +14,21 @@ import java.sql.SQLException;
 public class MainMenu {
 
     private final AuthService authService = new AuthService();
+    private final DoctorService doctorService = new DoctorService();
+    private final PatientService patientService = new PatientService();
 
     public void show() {
         while (true) {
             System.out.println();
             System.out.println("=== Family Clinic ===");
             System.out.println("1. Log in");
-            // Hoi Yat: add "Patient sign-up" here
+            System.out.println("2. Patient sign-up");
             System.out.println("0. Exit");
             int choice = InputHelper.readInt("Choose: ");
 
             switch (choice) {
                 case 1 -> login();
+                case 2 -> signUp();
                 case 0 -> {
                     System.out.println("Goodbye.");
                     return;
@@ -42,9 +49,34 @@ public class MainMenu {
             switch (user.getRole()) {
                 case "ADMIN" -> new AdminMenu().show();
                 case "PATIENT" -> new PatientMenu(authService.getPatientId(user)).show();
-                case "DOCTOR" -> System.out.println("Doctor menu is not built yet."); // Hoi Yat: open DoctorMenu here
+                case "DOCTOR" -> openDoctorMenu(user);
                 default -> System.out.println("Unknown role: " + user.getRole());
             }
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+
+    private void openDoctorMenu(AppUser user) throws SQLException {
+        Doctor doctor = doctorService.getDoctorForUser(user.getUserId());
+        if (doctor == null) {
+            System.out.println("No doctor record found for this account.");
+            return;
+        }
+        new DoctorMenu(doctor).show();
+    }
+
+    // A new patient creates their own login and patient record.
+    private void signUp() {
+        String name = InputHelper.readRequiredText("Full name: ");
+        String phone = InputHelper.readRequiredText("Phone (e.g. 012-3456789): ");
+        String username = InputHelper.readRequiredText("Choose a username: ");
+        String password = InputHelper.readRequiredText("Choose a password (min 6 characters): ");
+        try {
+            Patient p = patientService.register(username, password, name, phone);
+            System.out.println("Account created for " + p.getFullName() + ". You can log in now.");
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         } catch (SQLException e) {

@@ -2,8 +2,10 @@ package com.clinic.menu;
 
 import com.clinic.model.Appointment;
 import com.clinic.model.Doctor;
+import com.clinic.model.Patient;
 import com.clinic.service.AppointmentService;
 import com.clinic.service.DoctorService;
+import com.clinic.service.PatientService;
 import com.clinic.service.ScheduleService;
 import com.clinic.util.InputHelper;
 
@@ -12,13 +14,14 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
-// Patient menu (Package A part): free slots, booking, my appointments, cancel and rebook.
+// Patient menu: free slots, booking, my appointments, cancel, rebook (Package A) and profile (Package B).
 public class PatientMenu {
 
     private final int patientId;   // the logged-in patient
     private final AppointmentService appointmentService = new AppointmentService();
     private final ScheduleService scheduleService = new ScheduleService();
     private final DoctorService doctorService = new DoctorService();
+    private final PatientService patientService = new PatientService();
 
     public PatientMenu(int patientId) {
         this.patientId = patientId;
@@ -35,7 +38,8 @@ public class PatientMenu {
             System.out.println("3. My appointments");
             System.out.println("4. Cancel an appointment");
             System.out.println("5. Rebook an appointment that needs rescheduling");
-            // Hoi Yat: add profile options here
+            System.out.println("6. My profile");
+            System.out.println("7. Edit my profile");
             System.out.println("0. Log out");
             int choice = InputHelper.readInt("Choose: ");
 
@@ -49,6 +53,8 @@ public class PatientMenu {
                     case 3 -> listMine();
                     case 4 -> cancel();
                     case 5 -> rebook();
+                    case 6 -> viewProfile();
+                    case 7 -> editProfile();
                     default -> System.out.println("Please choose a number from the menu.");
                 }
             } catch (IllegalArgumentException e) {
@@ -147,6 +153,19 @@ public class PatientMenu {
         LocalTime slot = InputHelper.readTime("New slot");
         Appointment fresh = appointmentService.rebook(patientId, oldId, date, slot);
         System.out.println("Rebooked: " + fresh + " (old appointment #" + oldId + " cancelled)");
+    }
+
+    private void viewProfile() throws SQLException {
+        Patient p = patientService.getPatient(patientId);
+        System.out.println("Name:  " + p.getFullName());
+        System.out.println("Phone: " + p.getPhone());
+    }
+
+    private void editProfile() throws SQLException {
+        String name = InputHelper.readRequiredText("New full name: ");
+        String phone = InputHelper.readRequiredText("New phone (e.g. 012-3456789): ");
+        patientService.updateProfile(patientId, name, phone);
+        System.out.println("Profile updated.");
     }
 
     private int chooseDoctor() throws SQLException {

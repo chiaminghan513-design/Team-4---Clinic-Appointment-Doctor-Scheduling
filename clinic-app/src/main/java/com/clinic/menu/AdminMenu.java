@@ -3,22 +3,29 @@ package com.clinic.menu;
 import com.clinic.model.Doctor;
 import com.clinic.model.DoctorLeave;
 import com.clinic.model.DoctorSchedule;
+import com.clinic.model.Patient;
+import com.clinic.model.QueueTicket;
 import com.clinic.service.DoctorService;
+import com.clinic.service.PatientService;
+import com.clinic.service.QueueService;
 import com.clinic.service.ScheduleService;
 import com.clinic.util.InputHelper;
 
 import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
-// Admin menu (Package A part): doctors, weekly working hours and leave.
+// Admin menu: doctors, weekly working hours and leave (Package A), counter check-in (Package B).
 // The menu only reads input and prints results; every rule is checked in the service classes.
 public class AdminMenu {
 
     private final DoctorService doctorService = new DoctorService();
     private final ScheduleService scheduleService = new ScheduleService();
+    private final PatientService patientService = new PatientService();
+    private final QueueService queueService = new QueueService();
 
     public void show() {
         while (true) {
@@ -32,7 +39,9 @@ public class AdminMenu {
             System.out.println("6. Remove a working day");
             System.out.println("7. Add leave");
             System.out.println("8. View a doctor's leave");
-            // Hoi Yat: add counter check-in options here
+            System.out.println("9. Check in a booked patient");
+            System.out.println("10. Check in a walk-in patient");
+            System.out.println("11. View a doctor's queue today");
             System.out.println("0. Log out");
             int choice = InputHelper.readInt("Choose: ");
 
@@ -50,6 +59,9 @@ public class AdminMenu {
                     case 6 -> removeDay();
                     case 7 -> addLeave();
                     case 8 -> viewLeave();
+                    case 9 -> checkInBooked();
+                    case 10 -> checkInWalkIn();
+                    case 11 -> viewQueue();
                     default -> System.out.println("Please choose a number from the menu.");
                 }
             } catch (IllegalArgumentException e) {
@@ -128,6 +140,45 @@ public class AdminMenu {
         }
         for (DoctorLeave l : leave) {
             System.out.println(l);
+        }
+    }
+
+    // ---------- Counter check-in (rule S2) ----------
+
+    private void checkInBooked() throws SQLException {
+        int id = InputHelper.readInt("Appointment id: ");
+        QueueTicket t = queueService.checkInBooked(id, LocalDateTime.now());
+        printTicket(t);
+    }
+
+    private void checkInWalkIn() throws SQLException {
+        for (Patient p : patientService.getAllPatients()) {
+            System.out.println(p);
+        }
+        int patientId = InputHelper.readInt("Patient id: ");
+        int doctorId = chooseDoctor();
+        QueueTicket t = queueService.checkInWalkIn(patientId, doctorId, LocalDateTime.now());
+        printTicket(t);
+    }
+
+    private void printTicket(QueueTicket t) {
+        System.out.println("Checked in. Queue number: " + t.getQueueNumber());
+        if (t.isPriority()) {
+            System.out.println("On time for the appointment, so this patient is called before walk-ins.");
+        } else if (t.getAppointmentId() != null) {
+            System.out.println("More than " + QueueService.LATE_LIMIT_MINUTES
+                    + " minutes late, so this patient joins the queue as a walk-in.");
+        }
+    }
+
+    private void viewQueue() throws SQLException {
+        int doctorId = chooseDoctor();
+        List<QueueTicket> queue = queueService.getQueue(doctorId, LocalDate.now());
+        if (queue.isEmpty()) {
+            System.out.println("Nobody has checked in yet today.");
+        }
+        for (QueueTicket t : queue) {
+            System.out.println(t);
         }
     }
 
