@@ -68,9 +68,10 @@ clinic-app/
   has a separate queue per day, starting from 1 (next number = highest number today + 1, so a number
   is never given twice; also enforced by a UNIQUE key on doctor + date + number). A booked patient who
   checks in no later than 10 minutes after their slot time is marked priority and called before any
-  walk-in; a later booked patient joins as a walk-in. Checking in a booked patient updates the
-  appointment to COMPLETED and adds the queue ticket in one transaction. The doctor calls the next
-  patient from their own queue (the current patient becomes DONE and the next one CALLED, in one transaction).
+  walk-in; a later booked patient joins as a walk-in. Checking in a booked patient changes the
+  appointment to CHECKED_IN and adds the queue ticket in one transaction. The doctor calls the next
+  patient from their own queue: in one transaction the current patient becomes DONE (their
+  appointment COMPLETED) and the next one CALLED.
 
 ## Who built what
 

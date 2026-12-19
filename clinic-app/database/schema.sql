@@ -59,13 +59,13 @@ CREATE TABLE Appointment (
     patient_id       INT  NOT NULL,
     appointment_date DATE NOT NULL,
     slot_time        TIME NOT NULL,                -- start time of the 20-minute slot
-    status           ENUM('BOOKED', 'CANCELLED', 'NEEDS_RESCHEDULING', 'COMPLETED') NOT NULL DEFAULT 'BOOKED',
-    -- 1 when BOOKED, otherwise NULL. MySQL lets NULLs repeat in a UNIQUE key,
-    -- so a cancelled slot can be booked again, but two BOOKED rows cannot share a slot.
-    active_flag      TINYINT AS (IF(status = 'BOOKED', 1, NULL)) STORED,
+    status           ENUM('BOOKED', 'CANCELLED', 'NEEDS_RESCHEDULING', 'CHECKED_IN', 'COMPLETED') NOT NULL DEFAULT 'BOOKED',
+    -- 1 when BOOKED or CHECKED_IN, otherwise NULL. MySQL lets NULLs repeat in a UNIQUE key,
+    -- so a cancelled slot can be booked again, but two active rows cannot share a slot.
+    active_flag      TINYINT AS (IF(status IN ('BOOKED', 'CHECKED_IN'), 1, NULL)) STORED,
     FOREIGN KEY (doctor_id)  REFERENCES Doctor(doctor_id),
     FOREIGN KEY (patient_id) REFERENCES Patient(patient_id),
-    UNIQUE (doctor_id, appointment_date, slot_time, active_flag) -- one BOOKED appointment per slot
+    UNIQUE (doctor_id, appointment_date, slot_time, active_flag) -- one active appointment per slot
 );
 
 -- Daily queue numbers per doctor (start from 1 every day)

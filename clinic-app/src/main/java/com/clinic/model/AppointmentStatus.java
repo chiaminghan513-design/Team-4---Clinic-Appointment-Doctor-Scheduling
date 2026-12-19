@@ -7,5 +7,6 @@ public enum AppointmentStatus {
     BOOKED,
     CANCELLED,
     NEEDS_RESCHEDULING,
-    COMPLETED
+    CHECKED_IN,          // the patient has arrived and has a queue number
+    COMPLETED            // the doctor has seen the patient
 }

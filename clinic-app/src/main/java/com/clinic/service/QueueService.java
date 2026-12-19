@@ -40,8 +40,8 @@ public class QueueService {
     // ---------- Check-in ----------
 
     // A patient with an appointment today checks in. Returns their ticket.
-    // Two changes in ONE transaction: the appointment becomes COMPLETED (the patient turned up,
-    // and the slot stays taken) AND a queue ticket is added. Both are saved, or neither.
+    // Two changes in ONE transaction: the appointment becomes CHECKED_IN AND a queue ticket
+    // is added. Both are saved, or neither.
     public QueueTicket checkInBooked(int appointmentId, LocalDateTime now) throws SQLException {
         try (Connection conn = DbConnection.getConnection()) {
             Appointment appt = appointmentDao.findById(conn, appointmentId);
@@ -64,7 +64,7 @@ public class QueueService {
 
             conn.setAutoCommit(false);
             try {
-                appointmentDao.updateStatus(conn, appointmentId, AppointmentStatus.COMPLETED);
+                appointmentDao.updateStatus(conn, appointmentId, AppointmentStatus.CHECKED_IN);
                 QueueTicket ticket = addTicket(conn, appt.getDoctorId(), appt.getPatientId(),
                         appointmentId, onTime, now);
                 conn.commit();
@@ -129,13 +129,21 @@ public class QueueService {
         }
     }
 
-    // The doctor calls the next patient. The patient they were seeing becomes DONE and the
-    // next WAITING patient becomes CALLED, in ONE transaction. Returns null if nobody is waiting.
+    // The doctor calls the next patient, in ONE transaction:
+    //  1. the patient they were seeing becomes DONE (and their appointment, if any, COMPLETED)
+    //  2. the next WAITING patient becomes CALLED.
+    // Returns the called ticket, or null if nobody is waiting.
     public QueueTicket callNext(int doctorId, LocalDate date) throws SQLException {
         try (Connection conn = DbConnection.getConnection()) {
             conn.setAutoCommit(false);
             try {
-                ticketDao.finishCalled(conn, doctorId, date);
+                QueueTicket current = ticketDao.findCalled(conn, doctorId, date);
+                if (current != null) {
+                    ticketDao.updateStatus(conn, current.getTicketId(), QueueStatus.DONE);
+                    if (current.getAppointmentId() != null) {
+                        appointmentDao.updateStatus(conn, current.getAppointmentId(), AppointmentStatus.COMPLETED);
+                    }
+                }
                 QueueTicket next = ticketDao.findNextWaiting(conn, doctorId, date);
                 if (next != null) {
                     ticketDao.updateStatus(conn, next.getTicketId(), QueueStatus.CALLED);

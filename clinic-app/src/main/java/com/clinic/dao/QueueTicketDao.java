@@ -112,14 +112,15 @@ public class QueueTicketDao {
         }
     }
 
-    // When the doctor calls the next patient, the patient they were seeing is finished.
-    public void finishCalled(Connection conn, int doctorId, LocalDate date) throws SQLException {
-        String sql = "UPDATE QueueTicket SET status = 'DONE' "
-                + "WHERE doctor_id = ? AND queue_date = ? AND status = 'CALLED'";
+    // The patient the doctor is seeing now (status CALLED), or null if none.
+    public QueueTicket findCalled(Connection conn, int doctorId, LocalDate date) throws SQLException {
+        String sql = "SELECT " + COLUMNS + " FROM QueueTicket WHERE doctor_id = ? AND queue_date = ? "
+                + "AND status = 'CALLED'";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, doctorId);
             ps.setDate(2, Date.valueOf(date));
-            ps.executeUpdate();
+            List<QueueTicket> list = readList(ps);
+            return list.isEmpty() ? null : list.get(0);
         }
     }
 
